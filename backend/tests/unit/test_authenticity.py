@@ -146,3 +146,16 @@ def test_mock_location_is_automatically_rejected():
     )
     assert result["verdict"] == "rejected"
     assert "Mock/spoofed GPS location detected on device" in result["risk_flags"]
+
+
+def test_non_camera_capture_is_rejected():
+    result = evaluate_evidence_authenticity(
+        validated_image=_validated(),
+        vision_data=_clean_vision(),
+        submitted_lat=17.385,
+        submitted_lon=78.4867,
+        gps_accuracy=5.0,
+        capture_source="gallery",
+    )
+    assert result["verdict"] == "rejected"
+    assert "Only live camera captures are accepted" in " ".join(result["risk_flags"])

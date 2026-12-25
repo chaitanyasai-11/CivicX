@@ -213,7 +213,7 @@ export const apiClient = {
   async analyzeComplaint(
     formData: FormData,
     onProgress?: (event: AnalyzeProgressEvent) => void,
-    captureSource: "camera" | "gallery" | "unknown" = "unknown",
+    captureSource: "camera" = "camera",
   ): Promise<PreparedComplaintDraft> {
     formData.set("capture_source", captureSource);
     if (!onProgress) {

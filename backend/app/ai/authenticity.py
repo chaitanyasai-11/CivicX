@@ -83,6 +83,13 @@ def evaluate_evidence_authenticity(
     score = 100
     source = capture_source.strip().lower() or "unknown"
 
+    if source != "camera":
+        score = 0
+        risk_flags.append(
+            "Only live camera captures are accepted. Manual file uploads are disabled "
+            "to prevent manipulated or AI-generated evidence."
+        )
+
     ai_score_raw = vision_data.get("ai_generated_score")
     try:
         ai_score = max(0.0, min(1.0, float(ai_score_raw))) if ai_score_raw is not None else 0.0
@@ -163,9 +170,6 @@ def evaluate_evidence_authenticity(
         score -= 100
         risk_flags.append("Mock/spoofed GPS location detected on device")
 
-    if source == "gallery":
-        score -= 5
-        risk_flags.append("Gallery image is less reliable than a live camera capture")
     if not validated_image.exif_datetime and not validated_image.exif_camera_make and not validated_image.exif_camera_model:
         score -= 5
         risk_flags.append("Camera metadata is missing; a live photo is still accepted")
@@ -179,6 +183,7 @@ def evaluate_evidence_authenticity(
         or (location_mismatch_km is not None and location_mismatch_km > 2.0)
         or reuse_at_another_location
         or is_mock_location
+        or source != "camera"
     ):
         verdict = "rejected"
     elif score < 75 or medium_risk:

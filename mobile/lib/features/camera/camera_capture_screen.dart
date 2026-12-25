@@ -4,10 +4,8 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../providers/auth_provider.dart';
@@ -33,7 +31,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
   File? _capturedFile;
   CapturedGpsSnapshot? _capturedGps;
   DateTime? _captureTimestampUtc;
-  String _captureSource = 'live_camera';
+  String _captureSource = 'camera';
 
   @override
   void initState() {
@@ -125,36 +123,6 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
     }
   }
 
-  Future<void> _pickDemoGalleryPhoto() async {
-    if (!AppConfig.allowDemoGallery || AppConfig.isProduction) return;
-    setState(() {
-      _capturing = true;
-      _error = null;
-    });
-    try {
-      final picker = ImagePicker();
-      final captureTimestampUtc = DateTime.now().toUtc();
-      final xFile = await picker.pickImage(source: ImageSource.gallery);
-      if (xFile == null) {
-        setState(() => _capturing = false);
-        return;
-      }
-      final gps = await ref.read(locationServiceProvider).captureFreshLocation();
-      setState(() {
-        _capturedFile = File(xFile.path);
-        _capturedGps = gps;
-        _captureTimestampUtc = captureTimestampUtc;
-        _captureSource = 'gallery';
-        _capturing = false;
-      });
-    } catch (e) {
-      setState(() {
-        _capturing = false;
-        _error = e.toString();
-      });
-    }
-  }
-
   Future<void> _toggleFlash() async {
     final ctrl = _cameraController;
     if (ctrl == null || !ctrl.value.isInitialized) return;
@@ -180,8 +148,6 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final showDemoGallery = AppConfig.allowDemoGallery && !AppConfig.isProduction;
-
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -203,12 +169,12 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
       body: SafeArea(
         child: _capturedFile != null
             ? _buildPreviewView()
-            : _buildLiveCameraView(showDemoGallery),
+            : _buildLiveCameraView(),
       ),
     );
   }
 
-  Widget _buildLiveCameraView(bool showDemoGallery) {
+  Widget _buildLiveCameraView() {
     if (_initializing) {
       return const Center(
         child: CircularProgressIndicator(color: Colors.white),
@@ -270,14 +236,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              if (showDemoGallery)
-                TextButton.icon(
-                  onPressed: _capturing ? null : _pickDemoGalleryPhoto,
-                  icon: const Icon(Icons.photo_library_outlined, color: Colors.white70),
-                  label: const Text('Demo Gallery', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                )
-              else
-                const SizedBox(width: 84),
+              const SizedBox(width: 84),
               GestureDetector(
                 onTap: _capturing ? null : _capturePhoto,
                 child: Container(
