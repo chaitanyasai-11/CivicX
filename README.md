@@ -6,10 +6,10 @@ CivicX is an intelligent civic grievance platform that simplifies reporting publ
 
 Citizens can report an issue through a React website or a Flutter mobile application. Both clients use the same FastAPI backend and MongoDB database, allowing a consistent complaint history across devices.
 
-[![Live Website](https://img.shields.io/badge/Live%20Website-Vercel-000000?logo=vercel)](https://civic-x-sooty.vercel.app/)
-[![Backend](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render)](https://civicx-backend-6i9t.onrender.com)
-[![API Docs](https://img.shields.io/badge/API-Swagger-009688?logo=fastapi)](https://civicx-backend-6i9t.onrender.com/docs)
-[![Flutter](https://img.shields.io/badge/Mobile-Flutter-02569B?logo=flutter)](https://flutter.dev/)
+[](https://civic-x-orcin.vercel.app/)
+[](https://civicx-5ajg.onrender.com)
+[](https://civicx-5ajg.onrender.com/docs)
+[](https://flutter.dev/)
 
 **Prototype status:** Live web deployment and Android APK build reported. Authority communication is demonstrated through an approved demo Gmail recipient; this is not an official government grievance service. Hosting availability and individual features may vary during testing.
 
@@ -285,7 +285,7 @@ CivicX/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Rishu1974756/CivicX.git
+git clone https://github.com/chaitanyasai-11/CivicX.git
 cd CivicX
 ```
 
@@ -298,7 +298,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Create `backend/.env` from the current backend configuration example. Use your own credentials; do not commit the file. The following is a configuration guide, not a substitute for checking the latest `.env.example` and ONNX-specific settings.
+Create `.env` in the project root from `.env.example`. Use your own credentials; do not commit the file. The following is a configuration guide, not a substitute for checking the latest `.env.example` and ONNX-specific settings.
 
 ```dotenv
 APP_ENV=development
@@ -389,7 +389,7 @@ flutter test
 Build an Android APK using the deployed backend:
 
 ```powershell
-flutter build apk --release --dart-define=CIVICX_ENV=production --dart-define=CIVICX_API_BASE_URL=https://civicx-backend-6i9t.onrender.com --dart-define=CIVICX_ALLOW_DEMO_GALLERY=true
+flutter build apk --release --dart-define=CIVICX_ENV=production --dart-define=CIVICX_API_BASE_URL=https://civicx-5ajg.onrender.com --dart-define=CIVICX_ALLOW_DEMO_GALLERY=true
 ```
 
 The gallery flag above is for the demo. Disable it for a live-camera-only release and enforce the restriction server-side. Native Android Google Sign-in requires an Android OAuth client registered in the same Google Cloud project with the actual APK package name (`com.civicx.app`) and signing certificate SHA-1. Retain the Web Client ID as the `serverClientId` for backend ID-token verification. Do not store OAuth client secrets in the APK.
@@ -431,7 +431,7 @@ Set backend environment variables securely on Render. The optimized build comman
 Set the production frontend environment variable:
 
 ```dotenv
-VITE_API_BASE_URL=https://civicx-backend-6i9t.onrender.com
+VITE_API_BASE_URL=https://civicx-5ajg.onrender.com
 ```
 
 Redeploy after changing build-time frontend variables. Ensure SPA routes such as OAuth callbacks resolve correctly.
@@ -441,11 +441,11 @@ Redeploy after changing build-time frontend variables. Ensure SPA routes such as
 ```dotenv
 APP_ENV=production
 APP_MODE=demo
-BACKEND_URL=https://civicx-backend-6i9t.onrender.com
-FRONTEND_URL=https://civic-x-sooty.vercel.app
-CORS_ORIGINS=https://civic-x-sooty.vercel.app
-GOOGLE_REDIRECT_URI=https://civic-x-sooty.vercel.app/auth/google/callback
-GMAIL_REDIRECT_URI=https://civicx-backend-6i9t.onrender.com/api/auth/gmail/callback
+BACKEND_URL=https://civicx-5ajg.onrender.com
+FRONTEND_URL=https://civic-x-orcin.vercel.app
+CORS_ORIGINS=https://civic-x-orcin.vercel.app
+GOOGLE_REDIRECT_URI=https://civic-x-orcin.vercel.app/auth/google/callback
+GMAIL_REDIRECT_URI=https://civicx-5ajg.onrender.com/api/auth/gmail/callback
 ```
 
 Keep demo mode enabled until official integrations are authorized. Register the exact local and live callback URLs in the corresponding Google OAuth clients. The Web, Gmail and Android clients serve distinct purposes. Website and mobile share one backend deployment.
