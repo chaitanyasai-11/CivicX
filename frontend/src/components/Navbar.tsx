@@ -17,12 +17,14 @@ export const Navbar: React.FC = () => {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
-      isActive ? "bg-emerald-50 text-emerald-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+    `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200 ${
+      isActive
+        ? "bg-[#2563EB]/10 text-[#2563EB]"
+        : "text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
         <Link to="/" aria-label={BRAND_CONFIG.name} className="flex items-center gap-3 shrink-0">
           <span className="md:hidden">
@@ -57,7 +59,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="gov-button ml-2 inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
               >
                 <LogOut className="h-4 w-4" />
                 Logout
@@ -70,7 +72,7 @@ export const Navbar: React.FC = () => {
               </NavLink>
               <Link
                 to="/register"
-                className="ml-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+                className="gov-button ml-2 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 Get Started
               </Link>

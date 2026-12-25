@@ -52,7 +52,7 @@ export function GoogleLoginButton({
       type="button"
       onClick={() => void handleGoogleClick()}
       disabled={disabled || loading}
-      className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-slate-200/90 bg-white/95 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-white hover:border-sky-200 hover:shadow active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-sky-500/15 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+      className="gov-button w-full inline-flex items-center justify-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-gov-sm hover:border-[#CBD5E1] hover:bg-[#F8FAFC] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/15 disabled:opacity-60 disabled:cursor-not-allowed"
     >
       {loading ? (
         <Loader2 className="h-4 w-4 animate-spin text-sky-600" aria-hidden="true" />

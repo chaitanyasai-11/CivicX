@@ -43,7 +43,6 @@ export const ComplaintDetailPage: React.FC = () => {
   const [savingRef, setSavingRef] = useState(false);
 
   const [feedbackComments, setFeedbackComments] = useState("");
-  const [feedbackPhoto, setFeedbackPhoto] = useState<File | null>(null);
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
 
   const [followUpConfirmed, setFollowUpConfirmed] = useState(false);
@@ -140,11 +139,9 @@ export const ComplaintDetailPage: React.FC = () => {
       const updated = await apiClient.submitResolutionFeedback(complaint.internal_complaint_id, {
         resolution_status: resolutionStatus,
         comments: feedbackComments.trim() || undefined,
-        photo: feedbackPhoto,
       });
       setComplaint(updated);
       setFeedbackComments("");
-      setFeedbackPhoto(null);
       setSyncMessage(`Citizen verification recorded: ${resolutionStatus.replace("_", " ")}.`);
       await loadDetail();
     } catch (err) {
@@ -577,13 +574,6 @@ export const ComplaintDetailPage: React.FC = () => {
               value={feedbackComments}
               onChange={(e) => setFeedbackComments(e.target.value)}
               className="rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs text-[#0F172A]"
-            />
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-label="Upload follow-up photo"
-              onChange={(e) => setFeedbackPhoto(e.target.files?.[0] || null)}
-              className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs text-[#475569]"
             />
           </div>
 

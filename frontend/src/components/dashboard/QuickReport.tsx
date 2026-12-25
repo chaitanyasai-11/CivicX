@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, Camera, MapPin, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import { ArrowRight, Camera, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../shared/Button";
 
@@ -65,11 +65,10 @@ export const QuickReport: React.FC = () => {
             type="button"
             variant="outline"
             size="lg"
-            onClick={() => navigate("/report?mode=upload")}
+            onClick={() => navigate("/complaints")}
             className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:border-white/40 whitespace-nowrap"
           >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            Upload a Photo
+            Track Reports
           </Button>
         </div>
       </div>

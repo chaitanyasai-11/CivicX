@@ -11,6 +11,48 @@
   body {
     @apply bg-[#F8FAFC] text-[#0F172A] antialiased;
   }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background: rgba(37, 99, 235, 0.16);
+  }
+}
+
+@layer components {
+  .gov-card {
+    @apply rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-16px_rgba(15,23,42,0.18)];
+  }
+
+  .gov-card-hover {
+    @apply transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:shadow-[0_10px_30px_-18px_rgba(15,23,42,0.28)];
+  }
+
+  .gov-button {
+    @apply transition-all duration-200 active:scale-[0.98];
+  }
+
+  .gov-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gov-eyebrow {
+    @apply text-xs font-bold uppercase tracking-wider text-[#64748B];
+  }
+
+  .gov-live-dot {
+    @apply relative inline-flex h-2 w-2 rounded-full bg-[#059669];
+  }
+
+  .gov-live-dot::after {
+    content: "";
+    @apply absolute inset-0 rounded-full bg-[#059669] opacity-60;
+    animation: live-pulse 1.8s ease-out infinite;
+  }
 }
 
 @keyframes auth-fade-up {
@@ -62,8 +104,20 @@
   100% {
     opacity: 0.45;
   }
+
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
   }
 }
 
@@ -96,6 +150,7 @@
   .animate-scan-sweep,
   .animate-float-gentle,
   .animate-pulse-flow,
+  .gov-live-dot::after,
   .animate-sheet-up {
     animation: none !important;
   }

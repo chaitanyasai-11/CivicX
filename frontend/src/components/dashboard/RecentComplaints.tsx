@@ -146,7 +146,7 @@ export const RecentComplaints: React.FC<RecentComplaintsProps> = ({ complaints, 
             <Link
               key={c.internal_complaint_id}
               to={`/complaints/${c.internal_complaint_id}`}
-              className="block rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs active:scale-[0.99] transition-transform"
+              className="gov-card gov-card-hover block p-4 active:scale-[0.99]"
             >
               <div className="flex items-start gap-3">
                 <ThumbnailCell url={c.image_url} alt={c.category_name} />

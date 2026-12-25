@@ -182,7 +182,7 @@ export function SupportedServices({
             return (
               <div
                 key={svc.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-slate-300 hover:shadow-sm"
+                className="gov-card gov-card-hover flex flex-col justify-between p-5"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

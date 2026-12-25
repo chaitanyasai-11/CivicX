@@ -16,10 +16,10 @@ const STEPS: readonly WorkflowStep[] = [
   {
     number: "01",
     title: "Capture",
-    description: "Take a photograph or upload an existing image.",
+    description: "Take a fresh rear-camera photograph at the actual issue.",
     icon: Camera,
     previewTitle: "Evidence Selected",
-    previewDetail: "JPEG / PNG / WEBP validated (up to 10 MB)",
+    previewDetail: "Live camera only · timestamp + GPS captured",
     accent: "text-[#2563EB] bg-[#2563EB]/10 border-[#2563EB]/20",
   },
   {

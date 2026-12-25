@@ -19,12 +19,13 @@ class BottomNavShell extends ConsumerWidget {
     return Scaffold(
       body: navigationShell,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton.large(
+      floatingActionButton: FloatingActionButton(
         heroTag: 'civicx_center_report_fab',
         onPressed: () => context.push('/camera-report'),
         backgroundColor: AppTheme.primaryBlue,
         foregroundColor: Colors.white,
-        shape: const CircleBorder(),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         tooltip: 'Report Civic Issue',
         child: const Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -37,11 +38,12 @@ class BottomNavShell extends ConsumerWidget {
       bottomNavigationBar: BottomAppBar(
         color: AppTheme.surfaceWhite,
         surfaceTintColor: Colors.transparent,
-        elevation: 8,
+        elevation: 0,
+        padding: EdgeInsets.zero,
         notchMargin: 8,
         shape: const CircularNotchedRectangle(),
         child: SizedBox(
-          height: 64,
+          height: 68,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -100,8 +102,13 @@ class _NavTabButton extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.primaryBlue.withValues(alpha: 0.10) : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

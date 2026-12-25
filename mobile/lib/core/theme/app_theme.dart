@@ -41,6 +41,29 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
         ),
+        textTheme: const TextTheme(
+          headlineLarge: TextStyle(
+            color: inkPrimary,
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.8,
+          ),
+          headlineMedium: TextStyle(
+            color: inkPrimary,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+          titleLarge: TextStyle(
+            color: inkPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.25,
+          ),
+          bodyLarge: TextStyle(color: inkPrimary, fontSize: 16, height: 1.45),
+          bodyMedium: TextStyle(color: inkMuted, fontSize: 14, height: 1.45),
+          labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
       ),
       cardTheme: CardThemeData(
         color: surfaceWhite,
@@ -77,18 +100,18 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryBlue,
           foregroundColor: Colors.white,
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(48, 52),
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: inkPrimary,
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(48, 52),
           side: const BorderSide(color: borderLight),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
@@ -101,6 +124,17 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surfaceWhite,
+        indicatorColor: primaryBlue.withValues(alpha: 0.12),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? primaryBlue : inkMuted,
+          ),
+        ),
       ),
     );
   }

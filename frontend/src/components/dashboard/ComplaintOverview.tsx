@@ -86,7 +86,7 @@ export const ComplaintOverview: React.FC<ComplaintOverviewProps> = ({ complaints
         return (
           <div
             key={card.label}
-            className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs"
+            className="gov-card gov-card-hover flex flex-col justify-between p-4"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#64748B]">{card.label}</span>
@@ -94,7 +94,7 @@ export const ComplaintOverview: React.FC<ComplaintOverviewProps> = ({ complaints
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+            <p className="gov-tabular mt-2.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
               {card.value}
             </p>
             <p className="mt-1 text-[11px] leading-snug text-[#64748B]">{card.hint}</p>

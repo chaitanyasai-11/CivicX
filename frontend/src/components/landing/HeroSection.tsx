@@ -38,14 +38,14 @@ export function HeroSection() {
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10">
         {/* Left Column */}
         <div className="animate-hero-enter space-y-6 lg:col-span-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden="true" />
-            <span>AI-Powered Civic Reporting</span>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-gov-sm">
+            <span className="gov-live-dot" aria-hidden="true" />
+            <span>Live camera · AI &amp; GPS verified</span>
           </div>
 
-          <h1 className="text-4xl font-extrabold tracking-tight text-[#0F172A] sm:text-[42px] lg:text-[40px] xl:text-[46px] lg:leading-[1.1]">
-            <span className="block">Don&apos;t fill a complaint.</span>
-            <span className="mt-1 block text-[#2563EB]">Just show the problem.</span>
+          <h1 className="text-4xl font-extrabold tracking-[-0.025em] text-[#0F172A] sm:text-[42px] lg:text-[40px] xl:text-[46px] lg:leading-[1.1]">
+            <span className="block">Show the problem.</span>
+            <span className="mt-1 block text-[#2563EB]">CivicX routes it right.</span>
           </h1>
 
           <p className="max-w-xl text-base leading-relaxed text-[#64748B] sm:text-lg">
@@ -56,17 +56,17 @@ export function HeroSection() {
           <div className="flex flex-wrap items-center gap-3.5 pt-1">
             <Link
               to={user ? "/report" : "/register"}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.12),0_8px_20px_-4px_rgba(37,99,235,0.45)] hover:bg-[#1D4ED8] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/25 transition-all"
+              className="gov-button inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_-10px_rgba(37,99,235,.65)] hover:bg-[#1D4ED8] focus:outline-none focus:ring-4 focus:ring-[#2563EB]/25"
             >
-              <span>Report a Problem</span>
+              <span>Report an Issue</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
 
             <a
               href="#how-it-works"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3.5 text-sm font-semibold text-[#0F172A] shadow-sm hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200/60 transition-all"
+              className="gov-button inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3.5 text-sm font-semibold text-[#0F172A] shadow-gov-sm hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200/60"
             >
-              See How It Works
+              Track Reports
             </a>
           </div>
 

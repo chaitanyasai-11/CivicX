@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -102,6 +103,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
       _error = null;
     });
     try {
+      await HapticFeedback.mediumImpact();
       // Acquire fresh high-accuracy GPS snapshot right alongside shutter capture
       final captureTimestampUtc = DateTime.now().toUtc();
       final gpsFuture = ref.read(locationServiceProvider).captureFreshLocation();
@@ -210,6 +212,11 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
             fit: StackFit.expand,
             children: [
               if (_cameraController != null) CameraPreview(_cameraController!),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _ViewfinderFramePainter()),
+                ),
+              ),
               Positioned(
                 top: 12,
                 left: 16,
@@ -221,7 +228,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Text(
-                    'Center the civic problem cleanly. Fresh device GPS coordinates are recorded at capture.',
+                    'Rear Camera · Verified  •  Use the actual issue outdoors',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 12),
                   ),
@@ -348,4 +355,31 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
       ),
     );
   }
+}
+
+class _ViewfinderFramePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.82)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    const inset = 28.0;
+    const corner = 34.0;
+    final rect = Rect.fromLTWH(inset, inset, size.width - inset * 2, size.height - inset * 2);
+    for (final start in [
+      Offset(rect.left, rect.top),
+      Offset(rect.right, rect.top),
+      Offset(rect.left, rect.bottom),
+      Offset(rect.right, rect.bottom),
+    ]) {
+      final horizontal = start.dx == rect.left ? 1.0 : -1.0;
+      final vertical = start.dy == rect.top ? 1.0 : -1.0;
+      canvas.drawLine(start, Offset(start.dx + corner * horizontal, start.dy), paint);
+      canvas.drawLine(start, Offset(start.dx, start.dy + corner * vertical), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

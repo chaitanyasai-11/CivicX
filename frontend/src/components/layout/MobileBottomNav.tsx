@@ -59,7 +59,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ hidden = false
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
+      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0] bg-white/90 backdrop-blur-md pb-safe shadow-[0_-8px_24px_-18px_rgba(15,23,42,0.28)]"
     >
       <div className="mx-auto grid max-w-md grid-cols-5 items-end px-1.5 pt-1.5">
         {LEFT_ITEMS.map((item) => {
@@ -70,7 +70,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ hidden = false
               key={item.to}
               to={item.to}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors ${
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-all ${
                 active ? "text-[#2563EB] font-semibold" : "text-[#64748B] hover:text-[#0F172A]"
               }`}
             >
@@ -85,7 +85,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ hidden = false
           <Link
             to="/report"
             aria-current={pathname === "/report" ? "page" : undefined}
-            className="flex -mt-5 h-12 w-12 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-lg shadow-blue-600/30 ring-4 ring-white transition-transform active:scale-95 hover:bg-[#1D4ED8]"
+            className="gov-button flex -mt-5 h-12 w-12 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_8px_22px_-10px_rgba(37,99,235,.7)] ring-4 ring-white hover:bg-[#1D4ED8]"
             aria-label="Report"
           >
             <Camera className="h-5 w-5" aria-hidden="true" />
