@@ -1,42 +1,26 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, Camera, Upload, Video, X } from "lucide-react";
-import { ACCEPTED_IMAGE_EXTENSIONS, MAX_EVIDENCE_BYTES } from "../../config/designTokens";
+import { AlertCircle, Camera, Video, X } from "lucide-react";
+import { MAX_EVIDENCE_BYTES } from "../../config/designTokens";
 import { Button } from "../shared/Button";
 
 interface CameraCaptureProps {
   initialMode?: "camera" | "upload";
-  onFileSelected: (file: File, captureSource: "camera" | "gallery") => void;
+  onFileSelected: (file: File, captureSource: "camera", captureTimestamp: string) => void;
   onCameraOpenChange?: (isOpen: boolean) => void;
 }
 
 /**
- * Provides rear-camera native capture on mobile, webcam stream capture on desktop,
- * drag-and-drop upload, and direct device file picking with explicit validation hints.
+ * Provides live rear-camera capture on mobile and webcam capture on desktop.
+ * Saved-file and gallery selection are intentionally unavailable.
  */
 export const CameraCapture: React.FC<CameraCaptureProps> = ({
-  initialMode,
   onFileSelected,
   onCameraOpenChange,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-
-  const openPicker = (useCamera: boolean) => {
-    const input = fileInputRef.current;
-    if (!input) return;
-    if (useCamera) {
-      input.setAttribute("capture", "environment");
-    } else {
-      input.removeAttribute("capture");
-    }
-    input.click();
-  };
-
-  const [dragActive, setDragActive] = useState(false);
   const [webcamOpen, setWebcamOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
 
   const stopWebcam = () => {
     if (streamRef.current) {
@@ -55,40 +39,26 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
     };
   }, []);
 
-  const validateAndEmitFile = (
-    file: File | undefined | null,
-    captureSource: "camera" | "gallery",
-  ) => {
-    setFileError(null);
+  const validateAndEmitFile = (file: File | undefined | null, captureTimestamp: string) => {
     if (!file) return;
-    const allowedMime = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-    const nameLower = file.name.toLowerCase();
-    const hasAllowedExt =
-      nameLower.endsWith(".jpg") ||
-      nameLower.endsWith(".jpeg") ||
-      nameLower.endsWith(".png") ||
-      nameLower.endsWith(".webp");
-
-    if (file.type && !allowedMime.includes(file.type.toLowerCase()) && !hasAllowedExt) {
-      setFileError(`Unsupported format. Please select ${ACCEPTED_IMAGE_EXTENSIONS.join(", ")}.`);
-      return;
-    }
     if (file.size <= 0) {
-      setFileError("Selected file appears to be empty.");
+      setCameraError("The live camera capture appears to be empty. Please try again.");
       return;
     }
     if (file.size > MAX_EVIDENCE_BYTES) {
-      setFileError("Image exceeds the 10 MB upload limit. Please select or capture a smaller photo.");
+      setCameraError("The live camera capture exceeds the 10 MB limit. Please try again.");
       return;
     }
     stopWebcam();
-    onFileSelected(file, captureSource);
+    onFileSelected(file, "camera", captureTimestamp);
   };
 
   const handleOpenWebcam = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError("Browser camera access is unavailable on this device. Please upload an image instead.");
+      setCameraError(
+        "Camera access is required to submit verified live evidence. Please allow camera permission and try again.",
+      );
       return;
     }
     try {
@@ -106,12 +76,13 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
       });
     } catch {
       setCameraError(
-        "Could not access device camera (permission denied or no camera available). Please upload a photo from your device.",
+        "Camera access is required to submit verified live evidence. Please allow camera permission and try again.",
       );
     }
   };
 
   const handleCaptureFrame = () => {
+    const captureTimestamp = new Date().toISOString();
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) {
       setCameraError("Camera feed is still initializing. Please try capturing again.");
@@ -132,7 +103,7 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
         const capturedFile = new File([blob], `civicx-capture-${Date.now()}.jpg`, {
           type: "image/jpeg",
         });
-        validateAndEmitFile(capturedFile, "camera");
+        validateAndEmitFile(capturedFile, captureTimestamp);
       },
       "image/jpeg",
       0.92,
@@ -144,34 +115,12 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
       aria-label="Evidence capture"
       className="rounded-3xl border border-[#E2E8F0] bg-white p-5 sm:p-6 shadow-xs space-y-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">Capture or Upload Photo Evidence</h2>
-          <p className="mt-0.5 text-xs sm:text-sm text-[#64748B]">
-            Show the civic problem clearly. Accepted: {ACCEPTED_IMAGE_EXTENSIONS.join(", ")} up to 10 MB.
-          </p>
-        </div>
-        {initialMode === "upload" ? (
-          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#2563EB]">
-            Gallery Upload Mode
-          </span>
-        ) : null}
+      <div>
+        <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">Capture Live Photo Evidence</h2>
+        <p className="mt-0.5 text-xs sm:text-sm text-[#64748B]">
+          Show the civic problem clearly. Only a fresh live camera capture is accepted.
+        </p>
       </div>
-
-      {/* Adaptive file picker: applies rear-camera capture on 'Take a Photo' or gallery on 'Upload' */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(e) =>
-          validateAndEmitFile(
-            e.target.files?.[0],
-            fileInputRef.current?.hasAttribute("capture") ? "camera" : "gallery",
-          )
-        }
-        className="sr-only"
-        aria-label="Issue photo input"
-      />
 
       {webcamOpen ? (
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-950 p-3">
@@ -196,64 +145,18 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
           </div>
         </div>
       ) : (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragActive(true);
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragActive(false);
-            validateAndEmitFile(e.dataTransfer.files?.[0], "gallery");
-          }}
-          className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-colors ${
-            dragActive
-              ? "border-[#2563EB] bg-blue-50/60"
-              : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-slate-300"
-          }`}
-        >
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-5 py-8 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-[#2563EB] border border-blue-100">
             <Camera className="h-7 w-7" aria-hidden="true" />
           </div>
-          <p className="mt-3 text-sm font-semibold text-[#0F172A]">
-            Tap below to capture or drag and drop a photo
-          </p>
+          <p className="mt-3 text-sm font-semibold text-[#0F172A]">Open your live camera to capture evidence</p>
           <p className="mt-1 text-xs text-[#64748B]">
-            Rear camera is preferred on mobile devices. EXIF tracking tags are stripped automatically on upload.
+            Rear camera is preferred on mobile devices. Saved files and gallery uploads are disabled.
           </p>
-
-          <div className="mt-5 grid w-full max-w-md grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <Button
-              type="button"
-              variant="primary"
-              fullWidth
-              onClick={() => openPicker(true)}
-              className="sm:hidden"
-            >
-              <Camera className="h-4 w-4" aria-hidden="true" />
-              Take a Photo
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              fullWidth
-              onClick={() => void handleOpenWebcam()}
-              className="hidden sm:inline-flex"
-            >
+          <div className="mt-5 w-full max-w-md">
+            <Button type="button" variant="primary" fullWidth onClick={() => void handleOpenWebcam()}>
               <Video className="h-4 w-4" aria-hidden="true" />
-              Open Webcam
-            </Button>
-
-            <Button
-              type="button"
-              variant={initialMode === "upload" ? "primary" : "outline"}
-              fullWidth
-              onClick={() => openPicker(false)}
-            >
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              Upload from Device
+              Open Live Camera
             </Button>
           </div>
         </div>
@@ -266,16 +169,6 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
           <span>{cameraError}</span>
-        </div>
-      ) : null}
-
-      {fileError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs sm:text-sm text-rose-800"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
-          <span>{fileError}</span>
         </div>
       ) : null}
     </section>

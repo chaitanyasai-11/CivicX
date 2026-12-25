@@ -50,7 +50,7 @@ export const ReportIssuePage: React.FC = () => {
   const [cameraStreamOpen, setCameraStreamOpen] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [captureSource, setCaptureSource] = useState<"camera" | "gallery">("camera");
+  const [captureTimestamp, setCaptureTimestamp] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const [gps, setGps] = useState<GpsStateValue>({
@@ -224,17 +224,22 @@ export const ReportIssuePage: React.FC = () => {
     };
   }, [previewUrl]);
 
-  const handleFileSelected = (file: File, source: "camera" | "gallery") => {
+  const handleFileSelected = (
+    file: File,
+    _captureSource: "camera",
+    timestamp: string,
+  ) => {
     setPageError(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
-    setCaptureSource(source);
+    setCaptureTimestamp(timestamp);
     setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleRemoveImage = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(null);
+    setCaptureTimestamp(null);
     setPreviewUrl(null);
   };
 
@@ -271,6 +276,8 @@ export const ReportIssuePage: React.FC = () => {
     formData.append("image", selectedFile);
     formData.append("latitude", String(lat));
     formData.append("longitude", String(lon));
+    formData.append("capture_source", "camera");
+    formData.append("capture_timestamp", captureTimestamp || new Date().toISOString());
     formData.append("location_source", gps.isManualOverride ? "manual" : "device_gps");
     formData.append("language", language);
     if (gps.accuracy !== null && !gps.isManualOverride) {
@@ -298,7 +305,7 @@ export const ReportIssuePage: React.FC = () => {
           ...prev,
           [evt.stage]: evt,
         }));
-      }, captureSource);
+      }, "camera");
       setDraft(prepared);
       setFormalDescription(prepared.formal_description);
       setLandmark(prepared.suggested_landmark || "");

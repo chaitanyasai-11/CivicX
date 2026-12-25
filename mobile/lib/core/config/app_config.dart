@@ -18,10 +18,7 @@ class AppConfig {
     defaultValue: '',
   );
 
-  static const bool allowDemoGallery = bool.fromEnvironment(
-    'CIVICX_ALLOW_DEMO_GALLERY',
-    defaultValue: false,
-  );
+  static const bool allowDemoGallery = false;
 
   static const bool fcmEnabled = bool.fromEnvironment(
     'CIVICX_FCM_ENABLED',

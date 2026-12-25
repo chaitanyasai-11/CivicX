@@ -59,6 +59,11 @@ _ORIG_UPLOAD_COMPLAINT_IMAGE = upload_complaint_image
 
 router = APIRouter(prefix="/api/complaints", tags=["Complaints"])
 
+BUILT_IN_DEMO_SAMPLE_SHA256S = {
+    "d1b69ee10ce3c4bcebc0d7f3c6211d00841219cfaf9162632bf425c9c7ce6d3a",
+    "07b3b75ba688b1263840f7d344d472f23f0f9bf65e24873659a7407653750ee6",
+}
+
 
 class ReselectAuthorityRequest(BaseModel):
     authority_id: str
@@ -307,11 +312,7 @@ def _check_duplicate_warning(
 
 def _normalize_capture_source(value: str) -> str:
     normalized = value.strip().lower()
-    if normalized in {"camera", "live_camera"}:
-        return "camera"
-    if normalized in {"gallery", "gallery_demo"}:
-        return "gallery"
-    return "unknown"
+    return normalized if normalized == "camera" else "unknown"
 
 
 def _parse_client_timestamp(value: Optional[str]) -> Optional[datetime]:
@@ -401,6 +402,7 @@ async def _run_analysis_pipeline(
     capture_source: str = "live_camera",
     capture_timestamp: Optional[str] = None,
     is_mock_location: bool = False,
+    demo_sample: bool = False,
     client_surface: str = "web",
     captured_at: Optional[str] = None,
     current_user: dict,
@@ -417,6 +419,11 @@ async def _run_analysis_pipeline(
     t_total_start = time.perf_counter()
     fast_mode = bool(getattr(settings, "fast_demo_enabled", False))
     normalized_capture_source = _normalize_capture_source(capture_source)
+    if normalized_capture_source != "camera":
+        raise ValidationError(
+            "Only live camera captures are accepted. Manual file uploads are disabled "
+            "to prevent manipulated or AI-generated evidence."
+        )
     client_capture_timestamp = _parse_client_timestamp(capture_timestamp or captured_at)
     if (
         normalized_capture_source == "camera"
@@ -443,13 +450,6 @@ async def _run_analysis_pipeline(
         asyncio.create_task(asyncio.to_thread(purge_stale_staging_files, staging_dir, 86400))
 
     # Anti-abuse check for mobile production mode: disallow gallery uploads in production
-    if (
-        not settings.is_demo_mode
-        and client_surface.strip().lower() == "mobile"
-        and normalized_capture_source != "camera"
-    ):
-        raise ValidationError("Production mobile reporting requires live camera capture; gallery uploads are allowed only in Demo mode.")
-
     # Stage 1: Single-pass image validation, EXIF strip & fast resize
     await _emit("optimizing_photo", "in_progress")
     t0 = time.perf_counter()
@@ -477,6 +477,11 @@ async def _run_analysis_pipeline(
             )
 
     validated_img = await asyncio.to_thread(_validate_photo)
+    demo_sample_verified = bool(
+        demo_sample
+        and settings.is_demo_mode
+        and validated_img.sha256 in BUILT_IN_DEMO_SAMPLE_SHA256S
+    )
     image_ms = (time.perf_counter() - t0) * 1000.0
     await _emit(
         "optimizing_photo",
@@ -721,6 +726,7 @@ async def _run_analysis_pipeline(
         "user_id": current_user["id"],
         "app_mode": settings.app_mode,
         "capture_source": normalized_capture_source,
+        "demo_sample_verified": demo_sample_verified,
         "client_surface": client_surface.strip().lower() or "web",
         "captured_at": (capture_timestamp or captured_at or "").strip() or now.isoformat(),
         "image_hash": validated_img.sha256,
@@ -815,9 +821,10 @@ async def analyze_complaint(
     manual_issue_type: Optional[str] = Form(None),
     manual_description: Optional[str] = Form(None),
     manual_address: Optional[str] = Form(None),
-    capture_source: str = Form("live_camera"),
+    capture_source: str = Form("camera"),
     capture_timestamp: Optional[str] = Form(None),
     is_mock_location: bool = Form(False),
+    demo_sample: bool = Form(False),
     client_surface: str = Form("web"),
     captured_at: Optional[str] = Form(None),
     current_user: dict = Depends(get_current_user),
@@ -866,6 +873,7 @@ async def analyze_complaint(
             capture_source=capture_source,
             capture_timestamp=capture_timestamp,
             is_mock_location=is_mock_location,
+            demo_sample=demo_sample,
             client_surface=client_surface,
             captured_at=captured_at,
             current_user=current_user,
@@ -903,6 +911,7 @@ async def analyze_complaint(
                 capture_source=capture_source,
                 capture_timestamp=capture_timestamp,
                 is_mock_location=is_mock_location,
+                demo_sample=demo_sample,
                 client_surface=client_surface,
                 captured_at=captured_at,
                 current_user=current_user,
@@ -1359,7 +1368,11 @@ def confirm_and_submit(
     if (
         isinstance(authenticity, dict)
         and authenticity.get("verdict") == "rejected"
-        and not (settings.is_demo_mode and payload.demo_sample)
+        and not (
+            settings.is_demo_mode
+            and payload.demo_sample
+            and draft.get("demo_sample_verified") is True
+        )
     ):
         risk_flags = authenticity.get("risk_flags") or []
         flag_text = "; ".join(str(flag) for flag in risk_flags if str(flag).strip())
