@@ -57,9 +57,9 @@ export const SupportedServicesPage: React.FC = () => {
         apiClient.listStates(),
         apiClient.listIntegrations(),
       ]);
-      setAuthorities(authRes.authorities);
-      setSectors(secRes.sectors);
-      setStates(statesRes.states);
+      setAuthorities(Array.isArray(authRes.authorities) ? authRes.authorities : []);
+      setSectors(Array.isArray(secRes.sectors) ? secRes.sectors : []);
+      setStates(Array.isArray(statesRes.states) ? statesRes.states : []);
       const map: Record<string, AuthorityIntegrationItem> = {};
       intRes.integrations.forEach((item) => {
         map[item.id] = item;
@@ -91,7 +91,7 @@ export const SupportedServicesPage: React.FC = () => {
     let active = true;
     void apiClient.listCities(selectedState).then((res) => {
       if (active) {
-        setCities(res.cities);
+        setCities(Array.isArray(res.cities) ? res.cities : []);
         setSelectedCity("ALL");
       }
     }).catch(() => {

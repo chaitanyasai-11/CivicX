@@ -30,8 +30,12 @@ export function HomePage() {
     setCatalogLoading(true);
     void Promise.allSettled([apiClient.listAuthorities(), apiClient.listSectors()]).then(([authRes, secRes]) => {
       if (!active) return;
-      if (authRes.status === "fulfilled") setAuthorities(authRes.value.authorities);
-      if (secRes.status === "fulfilled") setSectors(secRes.value.sectors);
+      if (authRes.status === "fulfilled") {
+        setAuthorities(Array.isArray(authRes.value.authorities) ? authRes.value.authorities : []);
+      }
+      if (secRes.status === "fulfilled") {
+        setSectors(Array.isArray(secRes.value.sectors) ? secRes.value.sectors : []);
+      }
       if (authRes.status === "rejected" && secRes.status === "rejected") {
         setCatalogError("Unable to load live authority catalog right now.");
       }

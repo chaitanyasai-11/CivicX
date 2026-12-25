@@ -104,7 +104,9 @@ function resolveServiceSupport(
   authorities: AuthorityMetadataSummary[],
   fallbackText: string,
 ): { label: string; tone: "supported" | "portal" | "planned" } {
-  const matching = authorities.filter((a) => a.supported_sectors.includes(sectorKey));
+  const matching = authorities.filter(
+    (a) => Array.isArray(a.supported_sectors) && a.supported_sectors.includes(sectorKey),
+  );
   if (matching.some((a) => a.submission_method === "official_api")) {
     return { label: "API Supported", tone: "supported" };
   }
@@ -120,8 +122,15 @@ function resolveServiceSupport(
 /**
  * Displays verified civic issue sectors, live registered authorities, and honest integration availability.
  */
-export function SupportedServices({ authorities, sectors, loading, error }: SupportedServicesProps) {
+export function SupportedServices({
+  authorities = [],
+  sectors = [],
+  loading,
+  error,
+}: SupportedServicesProps) {
   const { ref, visible } = useRevealOnScroll<HTMLElement>();
+  const safeAuthorities = Array.isArray(authorities) ? authorities : [];
+  const safeSectors = Array.isArray(sectors) ? sectors : [];
 
   const badgeToneClass = {
     supported: "bg-emerald-50 text-[#059669] border-emerald-200",
@@ -168,8 +177,8 @@ export function SupportedServices({ authorities, sectors, loading, error }: Supp
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CIVIC_SERVICES.map((svc) => {
             const Icon = svc.icon;
-            const liveSector = sectors.find((s) => s.id === svc.sectorKey);
-            const support = resolveServiceSupport(svc.sectorKey, authorities, svc.fallbackAvailability);
+            const liveSector = safeSectors.find((s) => s.id === svc.sectorKey);
+            const support = resolveServiceSupport(svc.sectorKey, safeAuthorities, svc.fallbackAvailability);
             return (
               <div
                 key={svc.id}
@@ -246,14 +255,14 @@ export function SupportedServices({ authorities, sectors, loading, error }: Supp
           </div>
         )}
 
-        {sectors.length > 0 && (
+        {safeSectors.length > 0 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#0F172A]">Canonical AI Taxonomy Sectors</h3>
-              <span className="text-xs text-[#64748B]">{sectors.length} active detection sectors</span>
+              <span className="text-xs text-[#64748B]">{safeSectors.length} active detection sectors</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {sectors.map((sec) => (
+              {safeSectors.map((sec) => (
                 <span
                   key={sec.id}
                   className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A]"
@@ -265,7 +274,7 @@ export function SupportedServices({ authorities, sectors, loading, error }: Supp
           </div>
         )}
 
-        {authorities.length > 0 && (
+        {safeAuthorities.length > 0 && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -276,7 +285,7 @@ export function SupportedServices({ authorities, sectors, loading, error }: Supp
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-3">
-              {authorities.map((auth) => (
+              {safeAuthorities.map((auth) => (
                 <div
                   key={auth.authority_id}
                   className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
