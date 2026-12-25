@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.gmail_tracking_agent import run_gmail_tracking_cycle
+from app.ai.authenticity import evaluate_evidence_authenticity
 from app.ai.complaint_generator import build_manual_fallback_complaint, generate_formal_complaint
 from app.ai.taxonomy import CANONICAL_ISSUES, CANONICAL_SECTORS
 from app.ai.validator import validate_prepared_complaint
@@ -96,6 +97,10 @@ class ConfirmComplaintRequest(BaseModel):
     share_public_image: bool = True
     location_confirmed: bool = True
     requested_mode: Optional[str] = Field(default=None, alias="app_mode")
+    demo_sample: bool = Field(
+        False,
+        description="Explicit demo-only bypass for documented sample evidence; never used by normal citizen submissions.",
+    )
 
 
 class RetryComplaintRequest(BaseModel):
@@ -300,6 +305,25 @@ def _check_duplicate_warning(
     }
 
 
+def _normalize_capture_source(value: str) -> str:
+    normalized = value.strip().lower()
+    if normalized in {"camera", "live_camera"}:
+        return "camera"
+    if normalized in {"gallery", "gallery_demo"}:
+        return "gallery"
+    return "unknown"
+
+
+def _parse_client_timestamp(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
 def _run_draft_generation(
     vision_data: dict,
     location: LocationInfo,
@@ -375,6 +399,8 @@ async def _run_analysis_pipeline(
     manual_description: Optional[str],
     manual_address: Optional[str],
     capture_source: str = "live_camera",
+    capture_timestamp: Optional[str] = None,
+    is_mock_location: bool = False,
     client_surface: str = "web",
     captured_at: Optional[str] = None,
     current_user: dict,
@@ -390,6 +416,16 @@ async def _run_analysis_pipeline(
     global _LAST_STAGING_SWEEP_AT
     t_total_start = time.perf_counter()
     fast_mode = bool(getattr(settings, "fast_demo_enabled", False))
+    normalized_capture_source = _normalize_capture_source(capture_source)
+    client_capture_timestamp = _parse_client_timestamp(capture_timestamp or captured_at)
+    if (
+        normalized_capture_source == "camera"
+        and client_capture_timestamp
+        and (datetime.now(timezone.utc) - client_capture_timestamp).total_seconds() > 600
+    ):
+        raise ValidationError(
+            "This live photo capture is stale or replayed. Capture a fresh live photo at the actual site."
+        )
 
     async def _emit(stage: str, status_val: str, ms: Optional[float] = None, data: Optional[Dict[str, Any]] = None) -> None:
         if emit is not None:
@@ -407,7 +443,11 @@ async def _run_analysis_pipeline(
         asyncio.create_task(asyncio.to_thread(purge_stale_staging_files, staging_dir, 86400))
 
     # Anti-abuse check for mobile production mode: disallow gallery uploads in production
-    if not settings.is_demo_mode and client_surface.strip().lower() == "mobile" and capture_source.strip().lower() != "live_camera":
+    if (
+        not settings.is_demo_mode
+        and client_surface.strip().lower() == "mobile"
+        and normalized_capture_source != "camera"
+    ):
         raise ValidationError("Production mobile reporting requires live camera capture; gallery uploads are allowed only in Demo mode.")
 
     # Stage 1: Single-pass image validation, EXIF strip & fast resize
@@ -547,6 +587,24 @@ async def _run_analysis_pipeline(
         _analyze_vision_task(),
     )
 
+    existing_matches: List[Dict[str, Any]] = []
+    if hasattr(repo, "find_evidence_reuse_matches"):
+        existing_matches = await asyncio.to_thread(
+            repo.find_evidence_reuse_matches,
+            sha256=validated_img.sha256,
+            phash=validated_img.phash,
+        )
+    authenticity = evaluate_evidence_authenticity(
+        validated_image=validated_img,
+        vision_data=vision_data,
+        submitted_lat=latitude,
+        submitted_lon=longitude,
+        gps_accuracy=gps_accuracy,
+        capture_source=normalized_capture_source,
+        existing_matches=existing_matches,
+        is_mock_location=is_mock_location,
+    )
+
     # Stage 3: Deterministic Authority Resolution & Authority-Scoped RAG Retrieval
     await _emit("finding_authority", "in_progress")
     t_auth = time.perf_counter()
@@ -662,9 +720,9 @@ async def _run_analysis_pipeline(
         "analysis_id": analysis_id,
         "user_id": current_user["id"],
         "app_mode": settings.app_mode,
-        "capture_source": capture_source.strip().lower() or "live_camera",
+        "capture_source": normalized_capture_source,
         "client_surface": client_surface.strip().lower() or "web",
-        "captured_at": captured_at.strip() if captured_at else now.isoformat(),
+        "captured_at": (capture_timestamp or captured_at or "").strip() or now.isoformat(),
         "image_hash": validated_img.sha256,
         "image_phash": validated_img.phash,
         "image_mime_type": validated_img.mime_type,
@@ -673,6 +731,7 @@ async def _run_analysis_pipeline(
         "image_height": validated_img.height,
         "exif_stripped": validated_img.exif_stripped,
         "exif_gps_detected": bool(validated_img.exif_latitude is not None and validated_img.exif_longitude is not None),
+        "authenticity": authenticity,
         "staged_file_name": staged_path.name,
         "vision_data": vision_data,
         "sector": vision_data["sector"],
@@ -757,6 +816,8 @@ async def analyze_complaint(
     manual_description: Optional[str] = Form(None),
     manual_address: Optional[str] = Form(None),
     capture_source: str = Form("live_camera"),
+    capture_timestamp: Optional[str] = Form(None),
+    is_mock_location: bool = Form(False),
     client_surface: str = Form("web"),
     captured_at: Optional[str] = Form(None),
     current_user: dict = Depends(get_current_user),
@@ -803,6 +864,8 @@ async def analyze_complaint(
             manual_description=manual_description,
             manual_address=manual_address,
             capture_source=capture_source,
+            capture_timestamp=capture_timestamp,
+            is_mock_location=is_mock_location,
             client_surface=client_surface,
             captured_at=captured_at,
             current_user=current_user,
@@ -838,6 +901,8 @@ async def analyze_complaint(
                 manual_description=manual_description,
                 manual_address=manual_address,
                 capture_source=capture_source,
+                capture_timestamp=capture_timestamp,
+                is_mock_location=is_mock_location,
                 client_surface=client_surface,
                 captured_at=captured_at,
                 current_user=current_user,
@@ -1290,6 +1355,21 @@ def confirm_and_submit(
     if not draft:
         raise NotFoundError("Prepared complaint draft not found or expired. Please upload the photo again.")
 
+    authenticity = draft.get("authenticity")
+    if (
+        isinstance(authenticity, dict)
+        and authenticity.get("verdict") == "rejected"
+        and not (settings.is_demo_mode and payload.demo_sample)
+    ):
+        risk_flags = authenticity.get("risk_flags") or []
+        flag_text = "; ".join(str(flag) for flag in risk_flags if str(flag).strip())
+        raise ValidationError(
+            "Evidence authenticity check rejected this photo. "
+            "Capture a fresh live photo at the actual site and retry."
+            + (f" Risk flags: {flag_text}" if flag_text else ""),
+            details={"risk_flags": risk_flags, "authenticity": authenticity},
+        )
+
     authority_id = payload.authority_id or draft["authority_id"]
     adapter = registry.get(authority_id)
     meta = adapter.metadata
@@ -1659,6 +1739,7 @@ def confirm_and_submit(
         "image_hash": draft["image_hash"],
         "image_phash": draft.get("image_phash"),
         "image_evidence_status": image_evidence_status,
+        "authenticity": draft.get("authenticity"),
         "latitude": location.latitude,
         "longitude": location.longitude,
         "gps_accuracy": location.gps_accuracy,

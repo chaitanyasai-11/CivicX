@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/config/app_config.dart';
 import '../models/analysis_draft_model.dart';
 import '../models/authority_model.dart';
 import '../models/complaint_model.dart';
@@ -113,11 +114,13 @@ class ReportFlowController extends StateNotifier<ReportFlowState> {
     required File rawPhoto,
     required CapturedGpsSnapshot gps,
     required String captureSource,
+    required DateTime captureTimestampUtc,
   }) async {
     state = state.copyWith(clearError: true, clearSubmitted: true, clearDraft: true);
     final prepared = await _imageService.prepareForUpload(
       sourceFile: rawPhoto,
       captureSource: captureSource,
+      captureTimestampUtc: captureTimestampUtc,
     );
     state = state.copyWith(capturedPhoto: prepared, capturedGps: gps);
   }
@@ -132,6 +135,13 @@ class ReportFlowController extends StateNotifier<ReportFlowState> {
     final gps = state.capturedGps;
     if (photo == null || gps == null) {
       state = state.copyWith(errorMessage: 'Capture an issue photograph with fresh GPS first.');
+      return false;
+    }
+    if (AppConfig.isProduction && gps.isMocked) {
+      state = state.copyWith(
+        errorMessage:
+            'Mock or fake GPS location detected. Disable any fake/mock GPS app and capture a fresh live photo at the actual site.',
+      );
       return false;
     }
 
@@ -157,6 +167,7 @@ class ReportFlowController extends StateNotifier<ReportFlowState> {
         gpsAccuracy: gps.accuracyMeters,
         captureSource: photo.captureSource,
         capturedAtUtc: photo.capturedAtUtc,
+        isMockLocation: gps.isMocked,
         language: language,
         manualIssueType: manualIssueType,
         manualDescription: manualDescription,

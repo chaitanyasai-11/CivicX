@@ -32,6 +32,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
 
   File? _capturedFile;
   CapturedGpsSnapshot? _capturedGps;
+  DateTime? _captureTimestampUtc;
   String _captureSource = 'live_camera';
 
   @override
@@ -104,6 +105,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
     });
     try {
       // Acquire fresh high-accuracy GPS snapshot right alongside shutter capture
+      final captureTimestampUtc = DateTime.now().toUtc();
       final gpsFuture = ref.read(locationServiceProvider).captureFreshLocation();
       final xFile = await ctrl.takePicture();
       final gps = await gpsFuture;
@@ -111,7 +113,8 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
       setState(() {
         _capturedFile = File(xFile.path);
         _capturedGps = gps;
-        _captureSource = 'live_camera';
+        _captureTimestampUtc = captureTimestampUtc;
+        _captureSource = 'camera';
         _capturing = false;
       });
     } catch (e) {
@@ -130,6 +133,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
     });
     try {
       final picker = ImagePicker();
+      final captureTimestampUtc = DateTime.now().toUtc();
       final xFile = await picker.pickImage(source: ImageSource.gallery);
       if (xFile == null) {
         setState(() => _capturing = false);
@@ -139,7 +143,8 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
       setState(() {
         _capturedFile = File(xFile.path);
         _capturedGps = gps;
-        _captureSource = 'gallery_demo';
+        _captureTimestampUtc = captureTimestampUtc;
+        _captureSource = 'gallery';
         _capturing = false;
       });
     } catch (e) {
@@ -159,12 +164,13 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
   }
 
   Future<void> _proceedToAiAnalysis() async {
-    if (_capturedFile == null || _capturedGps == null) return;
+    if (_capturedFile == null || _capturedGps == null || _captureTimestampUtc == null) return;
     try {
       await ref.read(reportFlowControllerProvider.notifier).setCapturedEvidence(
             rawPhoto: _capturedFile!,
             gps: _capturedGps!,
             captureSource: _captureSource,
+            captureTimestampUtc: _captureTimestampUtc!,
           );
       if (mounted) context.push('/ai-analysis');
     } catch (e) {
@@ -174,7 +180,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final showDemoGallery = AppConfig.allowDemoGallery;
+    final showDemoGallery = AppConfig.allowDemoGallery && !AppConfig.isProduction;
 
     return Scaffold(
       backgroundColor: Colors.black,

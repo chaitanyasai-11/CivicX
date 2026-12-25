@@ -274,6 +274,7 @@ export interface PreparedComplaintDraft {
   eligible_authorities: EligibleAuthorityCandidate[];
   ambiguity_info?: AmbiguityInfo | null;
   duplicate_warning?: DuplicateWarning | null;
+  authenticity?: AuthenticityResult;
   demo_mode_info?: DemoModeInfo | null;
   location: LocationInfo;
   subject?: string;
@@ -354,6 +355,7 @@ export interface ComplaintRecord {
   rag_sources: RagSourceReference[];
   ambiguity_info?: AmbiguityInfo | null;
   duplicate_warning?: DuplicateWarning | null;
+  authenticity?: AuthenticityResult;
   share_personal_info?: boolean;
   share_public_image?: boolean;
   resolution_feedback?: ResolutionFeedbackInfo | null;
@@ -362,6 +364,16 @@ export interface ComplaintRecord {
   submissions_count?: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface AuthenticityResult {
+  ai_generated_risk?: "low" | "medium" | "high";
+  screen_recapture_risk?: "low" | "medium" | "high";
+  location_mismatch_km?: number | null;
+  photo_age_hours?: number | null;
+  score?: number;
+  verdict?: "verified" | "needs_review" | "rejected";
+  risk_flags?: string[];
 }
 
 export interface PaginationInfo {

@@ -7,6 +7,7 @@ class CapturedGpsSnapshot {
   final double accuracyMeters;
   final DateTime capturedAtUtc;
   final String locationSource;
+  final bool isMocked;
 
   const CapturedGpsSnapshot({
     required this.latitude,
@@ -14,6 +15,7 @@ class CapturedGpsSnapshot {
     required this.accuracyMeters,
     required this.capturedAtUtc,
     this.locationSource = 'device_gps',
+    this.isMocked = false,
   });
 
   bool get isAccuracyPoor => accuracyMeters > AppConstants.acceptableGpsAccuracyMeters;
@@ -54,6 +56,7 @@ class LocationService {
       accuracyMeters: pos.accuracy,
       capturedAtUtc: DateTime.now().toUtc(),
       locationSource: 'device_gps',
+      isMocked: pos.isMocked,
     );
   }
 
@@ -74,6 +77,7 @@ class LocationService {
         longitude: pos.longitude,
         accuracyMeters: pos.accuracy,
         capturedAtUtc: DateTime.now().toUtc(),
+        isMocked: pos.isMocked,
       );
     } catch (_) {
       return null;
