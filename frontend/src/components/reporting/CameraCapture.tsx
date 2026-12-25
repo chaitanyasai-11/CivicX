@@ -93,6 +93,7 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(
       (blob) => {
@@ -152,6 +153,9 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
           <p className="mt-3 text-sm font-semibold text-[#0F172A]">Open your live camera to capture evidence</p>
           <p className="mt-1 text-xs text-[#64748B]">
             Rear camera is preferred on mobile devices. Saved files and gallery uploads are disabled.
+          </p>
+          <p className="mt-2 text-xs font-medium text-[#0F172A]">
+            Use your rear camera outdoors on the actual issue — photos of screens or printed images will be rejected.
           </p>
           <div className="mt-5 w-full max-w-md">
             <Button type="button" variant="primary" fullWidth onClick={() => void handleOpenWebcam()}>

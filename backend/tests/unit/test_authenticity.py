@@ -159,3 +159,75 @@ def test_non_camera_capture_is_rejected():
     )
     assert result["verdict"] == "rejected"
     assert "Only live camera captures are accepted" in " ".join(result["risk_flags"])
+
+
+def test_high_vision_screen_risk_forces_rejected():
+    result = evaluate_evidence_authenticity(
+        validated_image=_validated(),
+        vision_data={
+            **_clean_vision(),
+            "screen_recapture_risk": "high",
+            "forensic_reasons": ["Laptop bezel and browser tabs visible"],
+        },
+        submitted_lat=17.385,
+        submitted_lon=78.4867,
+        gps_accuracy=5.0,
+        capture_source="camera",
+    )
+    assert result["screen_recapture_risk"] == "high"
+    assert result["verdict"] == "rejected"
+
+
+def test_watermark_detected_forces_rejected():
+    result = evaluate_evidence_authenticity(
+        validated_image=_validated(),
+        vision_data={
+            **_clean_vision(),
+            "watermark_detected": True,
+            "forensic_reasons": ["Faint Shutterstock watermark visible"],
+        },
+        submitted_lat=17.385,
+        submitted_lon=78.4867,
+        gps_accuracy=5.0,
+        capture_source="camera",
+    )
+    assert result["watermark_detected"] is True
+    assert result["verdict"] == "rejected"
+
+
+def test_medium_screen_risk_cannot_be_verified():
+    result = evaluate_evidence_authenticity(
+        validated_image=_validated(),
+        vision_data={
+            **_clean_vision(),
+            "screen_recapture_risk": "medium",
+        },
+        submitted_lat=17.385,
+        submitted_lon=78.4867,
+        gps_accuracy=5.0,
+        capture_source="camera",
+    )
+    assert result["screen_recapture_risk"] == "medium"
+    assert result["verdict"] == "needs_review"
+
+
+def test_synthetic_striped_grid_triggers_screen_heuristic():
+    buf = BytesIO()
+    image = Image.new("RGB", (256, 256), "white")
+    pixels = image.load()
+    for y in range(256):
+        for x in range(256):
+            if x % 4 < 2:
+                pixels[x, y] = (20, 20, 20)
+    image.save(buf, format="PNG")
+
+    result = evaluate_evidence_authenticity(
+        validated_image=_validated(content=buf.getvalue()),
+        vision_data=_clean_vision(),
+        submitted_lat=17.385,
+        submitted_lon=78.4867,
+        gps_accuracy=5.0,
+        capture_source="camera",
+    )
+    assert result["screen_heuristics"]["moire_score"] >= 0.55
+    assert "Periodic pixel-grid" in " ".join(result["warnings"])

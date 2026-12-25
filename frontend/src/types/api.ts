@@ -369,6 +369,18 @@ export interface ComplaintRecord {
 export interface AuthenticityResult {
   ai_generated_risk?: "low" | "medium" | "high";
   screen_recapture_risk?: "low" | "medium" | "high";
+  watermark_detected?: boolean;
+  forensic_reasons?: string[];
+  screen_heuristics?: {
+    moire_score?: number;
+    moiré_score?: number;
+    bezel_score?: number;
+    glare_score?: number;
+    warnings?: string[];
+  };
+  moire_score?: number;
+  moiré_score?: number;
+  warnings?: string[];
   location_mismatch_km?: number | null;
   photo_age_hours?: number | null;
   score?: number;

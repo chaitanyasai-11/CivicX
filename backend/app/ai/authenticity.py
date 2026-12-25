@@ -1,10 +1,8 @@
 from datetime import datetime, timezone
-from io import BytesIO
 from math import atan2, cos, radians, sin, sqrt
 from typing import Any, Dict, List, Optional
 
-from PIL import Image, ImageFilter, ImageStat
-
+from app.ai.forensics import analyze_screen_recapture
 from app.core.image_utils import ValidatedImage, phash_hamming_distance
 
 
@@ -42,28 +40,17 @@ def _parse_exif_datetime(value: Optional[str]) -> Optional[datetime]:
         return None
 
 
-def _screen_recapture_heuristic(image: ValidatedImage) -> bool:
-    """Lightweight glare/pixel-grid heuristic; Gemini cues remain the primary signal."""
-    try:
-        with Image.open(BytesIO(image.content)) as pil_image:
-            gray = pil_image.convert("L").resize((160, 160))
-            variance = float(ImageStat.Stat(gray).var[0])
-            edges = gray.filter(ImageFilter.FIND_EDGES)
-            edge_variance = float(ImageStat.Stat(edges).var[0])
-            extrema = gray.getextrema()
-            pixels = gray.get_flattened_data() if hasattr(gray, "get_flattened_data") else gray.getdata()
-            bright_ratio = sum(1 for pixel in pixels if pixel > 245) / 25600.0
-            return variance > 1800 and edge_variance > 420 and bright_ratio > 0.055
-    except Exception:
-        return False
-
-
 def _is_close_phash(candidate: object, submitted_phash: str) -> bool:
     if not isinstance(candidate, dict):
         return False
     candidate_phash = candidate.get("phash") or candidate.get("image_phash")
     distance = phash_hamming_distance(submitted_phash, str(candidate_phash or ""))
     return distance is not None and distance <= 5
+
+
+def _normalize_risk(value: object) -> str:
+    normalized = str(value or "").strip().lower()
+    return normalized if normalized in {"low", "medium", "high"} else "low"
 
 
 def evaluate_evidence_authenticity(
@@ -82,6 +69,10 @@ def evaluate_evidence_authenticity(
     risk_flags: List[str] = []
     score = 100
     source = capture_source.strip().lower() or "unknown"
+    screen_heuristics = analyze_screen_recapture(validated_image.content)
+    heuristic_warnings = screen_heuristics.get("warnings", [])
+    if not isinstance(heuristic_warnings, list):
+        heuristic_warnings = []
 
     if source != "camera":
         score = 0
@@ -99,12 +90,13 @@ def evaluate_evidence_authenticity(
     ai_tool = any(signature in software for signature in AI_TOOL_SIGNATURES)
     editing_tool = any(signature in software for signature in EDITING_TOOL_SIGNATURES)
 
+    vision_ai_risk = _normalize_risk(vision_data.get("ai_generated_risk"))
     ai_generated_risk = "low"
-    if ai_tool or ai_score >= 0.85:
+    if ai_tool or ai_score >= 0.85 or vision_ai_risk == "high":
         ai_generated_risk = "high"
         score -= 55
         risk_flags.append("AI-generated or synthetic image indicators detected")
-    elif editing_tool or ai_score >= 0.45:
+    elif editing_tool or ai_score >= 0.45 or vision_ai_risk == "medium":
         ai_generated_risk = "medium"
         score -= 20
         risk_flags.append("Editing or AI-like image indicators detected")
@@ -112,18 +104,46 @@ def evaluate_evidence_authenticity(
         risk_flags.append("C2PA manifest marker detected; provenance could not be independently verified")
 
     screen_detected = vision_data.get("is_screen_recapture") is True
+    vision_screen_risk = _normalize_risk(vision_data.get("screen_recapture_risk"))
     screen_cues = vision_data.get("screen_recapture_cues")
     cue_list = [str(c).strip() for c in screen_cues if str(c).strip()] if isinstance(screen_cues, list) else []
-    heuristic = _screen_recapture_heuristic(validated_image)
+    strong_heuristic = (
+        screen_heuristics["moire_score"] >= 0.55
+        or (
+            screen_heuristics["bezel_score"] >= 0.55
+            and screen_heuristics["glare_score"] >= 0.45
+        )
+    )
+    medium_heuristic = (
+        screen_heuristics["moire_score"] >= 0.35
+        or screen_heuristics["bezel_score"] >= 0.45
+        or screen_heuristics["glare_score"] >= 0.55
+    )
     screen_recapture_risk = "low"
-    if screen_detected or (cue_list and heuristic):
+    if screen_detected or vision_screen_risk == "high" or strong_heuristic:
         screen_recapture_risk = "high"
         score -= 55
         risk_flags.append("Photo appears to be a recapture of a screen")
-    elif cue_list or heuristic:
+    elif cue_list or vision_screen_risk == "medium" or medium_heuristic:
         screen_recapture_risk = "medium"
         score -= 20
         risk_flags.append("Possible screen recapture cues detected")
+
+    watermark_detected = vision_data.get("watermark_detected") is True
+    if watermark_detected:
+        score -= 55
+        risk_flags.append("Stock-photo watermark detected")
+
+    forensic_reasons = vision_data.get("forensic_reasons")
+    if isinstance(forensic_reasons, list):
+        for reason in forensic_reasons:
+            cleaned = str(reason).strip()
+            if cleaned and cleaned not in risk_flags:
+                risk_flags.append(cleaned)
+    for warning in heuristic_warnings:
+        cleaned = str(warning).strip()
+        if cleaned and cleaned not in risk_flags:
+            risk_flags.append(cleaned)
 
     location_mismatch_km: Optional[float] = None
     if validated_image.exif_latitude is not None and validated_image.exif_longitude is not None:
@@ -184,6 +204,7 @@ def evaluate_evidence_authenticity(
         or reuse_at_another_location
         or is_mock_location
         or source != "camera"
+        or watermark_detected
     ):
         verdict = "rejected"
     elif score < 75 or medium_risk:
@@ -194,6 +215,16 @@ def evaluate_evidence_authenticity(
     return {
         "ai_generated_risk": ai_generated_risk,
         "screen_recapture_risk": screen_recapture_risk,
+        "watermark_detected": watermark_detected,
+        "forensic_reasons": [
+            str(reason).strip()
+            for reason in (vision_data.get("forensic_reasons") or [])
+            if str(reason).strip()
+        ] if isinstance(vision_data.get("forensic_reasons"), list) else [],
+        "screen_heuristics": screen_heuristics,
+        "moire_score": screen_heuristics["moire_score"],
+        "moiré_score": screen_heuristics["moiré_score"],
+        "warnings": heuristic_warnings,
         "location_mismatch_km": location_mismatch_km,
         "photo_age_hours": photo_age_hours,
         "score": score,

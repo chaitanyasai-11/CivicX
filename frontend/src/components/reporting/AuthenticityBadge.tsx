@@ -74,6 +74,11 @@ export const AuthenticityBadge: React.FC<AuthenticityBadgeProps> = ({ authentici
         <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[#0F172A]">
           Screen Recapture: {riskLabel(authenticity.screen_recapture_risk)}
         </span>
+        {authenticity.watermark_detected ? (
+          <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[#DC2626]">
+            Watermark Detected
+          </span>
+        ) : null}
         <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[#0F172A]">
           GPS Match: {gpsLabel}
         </span>
@@ -90,6 +95,13 @@ export const AuthenticityBadge: React.FC<AuthenticityBadgeProps> = ({ authentici
             ))}
           </ul>
         </details>
+      ) : null}
+
+      {authenticity.forensic_reasons?.length ? (
+        <div className="mt-3 text-xs text-[#64748B]">
+          <p className="font-semibold text-[#0F172A]">Forensic reasons</p>
+          <p className="mt-1">{authenticity.forensic_reasons.join("; ")}</p>
+        </div>
       ) : null}
     </section>
   );

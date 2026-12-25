@@ -56,12 +56,16 @@ def _build_vision_prompt(fast_mode: bool) -> str:
             f"[{compact_taxonomy}]. "
             "Rules: set is_civic_issue=false if not a public infrastructure/sanitation/utility/environment hazard; "
             "describe only visible evidence; never identify faces/plates. "
+            "Always inspect for screen recaptures (bezels, phone frames, browser tabs, cursors, taskbars, "
+            "moire/pixel grids, RGB banding, reflections), stock watermarks (Vecteezy/Shutterstock/Getty/"
+            "iStock/Alamy/Adobe Stock/Dreamstime), and synthetic AI renders. "
             'Return JSON only: {"is_civic_issue":bool,"issue_type":"str","sector":"str",'
             '"severity":"LOW|MEDIUM|HIGH|CRITICAL","confidence":float,'
             '"description":"1 concise sentence","safety_concern":"brief visible risk",'
             '"visual_evidence":["1-3 short items"],"needs_more_info":false,"additional_info_prompt":null,'
             '"is_screen_recapture":false,"screen_recapture_cues":[],"ai_generated_score":0.0,'
-            '"ai_artifacts":[]}'
+            '"ai_artifacts":[],"watermark_detected":false,"screen_recapture_risk":"low",'
+            '"ai_generated_risk":"low","forensic_reasons":[]}'
         )
 
     taxonomy_json = json.dumps(get_taxonomy_for_prompt(), indent=2)
@@ -83,10 +87,18 @@ STRICT RULES:
 7. Never identify people, faces, license plates, or personal details.
 8. visual_evidence must contain 1 to 3 concise observations visible in the image.
 9. Provide "safety_concern" (brief visible hazard/risk) and "needs_more_info" (boolean) with optional "additional_info_prompt".
-10. Inspect for spoofing: set "is_screen_recapture" true for screen/monitor/TV/phone recaptures
-    (bezels, moire, pixel grid, glare, cursor, browser/gallery UI), and list 0-3 concise cues.
-11. Estimate "ai_generated_score" from 0.0 to 1.0 and list 0-3 concise synthetic/manipulation artifacts.
-12. Return valid JSON only matching this schema:
+10. Inspect for spoofing even in compact/demo mode:
+    - Screen recaptures: laptop/monitor/TV bezels, phone frames, tilted screens, browser tabs,
+      mouse cursors, taskbars, OS status bars, moire rainbow ripples, LCD/OLED pixel grids,
+      diagonal RGB banding, glossy reflections, room lights, photographer silhouettes, or ceiling glare.
+    - Stock-photo watermarks: Vecteezy, Shutterstock, Getty, iStock, Alamy, Adobe Stock, Dreamstime,
+      even faint or partially cropped.
+    - Synthetic/AI renders: hyper-stylized cinematic teal/orange grading, shallow DSLR macro bokeh
+      on road potholes, concentric water ripples, or overly crisp plastic textures.
+11. Set "screen_recapture_risk" and "ai_generated_risk" to low/medium/high and list concise
+    "forensic_reasons". Set "watermark_detected" true for any stock watermark.
+12. Estimate "ai_generated_score" from 0.0 to 1.0 and list 0-3 concise synthetic/manipulation artifacts.
+13. Return valid JSON only matching this schema:
 
 {{
   "is_civic_issue": true,
@@ -102,7 +114,11 @@ STRICT RULES:
   "is_screen_recapture": false,
   "screen_recapture_cues": ["string"],
   "ai_generated_score": 0.0,
-  "ai_artifacts": ["string"]
+  "ai_artifacts": ["string"],
+  "watermark_detected": false,
+  "screen_recapture_risk": "low | medium | high",
+  "ai_generated_risk": "low | medium | high",
+  "forensic_reasons": ["string"]
 }}
 """.strip()
 
@@ -345,6 +361,24 @@ def _validate_vision_result(result: Dict[str, Any]) -> Dict[str, Any]:
         ai_generated_score = 0.0
     ai_generated_score = max(0.0, min(1.0, ai_generated_score))
 
+    def _risk(value: object) -> str:
+        normalized = str(value or "").strip().lower()
+        return normalized if normalized in {"low", "medium", "high"} else "low"
+
+    screen_recapture_risk = _risk(result.get("screen_recapture_risk"))
+    ai_generated_risk = _risk(result.get("ai_generated_risk"))
+    if result.get("is_screen_recapture") is True and screen_recapture_risk == "low":
+        screen_recapture_risk = "high"
+    if ai_generated_score >= 0.85 and ai_generated_risk == "low":
+        ai_generated_risk = "high"
+    elif ai_generated_score >= 0.45 and ai_generated_risk == "low":
+        ai_generated_risk = "medium"
+
+    forensic_raw = result.get("forensic_reasons", [])
+    if not isinstance(forensic_raw, list):
+        forensic_raw = []
+    forensic_reasons = [str(item).strip() for item in forensic_raw if str(item).strip()][:3]
+
     return {
         "is_civic_issue": True,
         "issue_type": issue_type,
@@ -362,4 +396,8 @@ def _validate_vision_result(result: Dict[str, Any]) -> Dict[str, Any]:
         "screen_recapture_cues": screen_cues,
         "ai_generated_score": ai_generated_score,
         "ai_artifacts": ai_artifacts,
+        "watermark_detected": result.get("watermark_detected") is True,
+        "screen_recapture_risk": screen_recapture_risk,
+        "ai_generated_risk": ai_generated_risk,
+        "forensic_reasons": forensic_reasons,
     }
