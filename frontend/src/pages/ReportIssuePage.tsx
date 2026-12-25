@@ -50,6 +50,7 @@ export const ReportIssuePage: React.FC = () => {
   const [cameraStreamOpen, setCameraStreamOpen] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [captureSource, setCaptureSource] = useState<"camera" | "gallery">("camera");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const [gps, setGps] = useState<GpsStateValue>({
@@ -223,10 +224,11 @@ export const ReportIssuePage: React.FC = () => {
     };
   }, [previewUrl]);
 
-  const handleFileSelected = (file: File) => {
+  const handleFileSelected = (file: File, source: "camera" | "gallery") => {
     setPageError(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedFile(file);
+    setCaptureSource(source);
     setPreviewUrl(URL.createObjectURL(file));
   };
 
@@ -296,7 +298,7 @@ export const ReportIssuePage: React.FC = () => {
           ...prev,
           [evt.stage]: evt,
         }));
-      });
+      }, captureSource);
       setDraft(prepared);
       setFormalDescription(prepared.formal_description);
       setLandmark(prepared.suggested_landmark || "");

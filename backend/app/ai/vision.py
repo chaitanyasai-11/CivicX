@@ -59,7 +59,9 @@ def _build_vision_prompt(fast_mode: bool) -> str:
             'Return JSON only: {"is_civic_issue":bool,"issue_type":"str","sector":"str",'
             '"severity":"LOW|MEDIUM|HIGH|CRITICAL","confidence":float,'
             '"description":"1 concise sentence","safety_concern":"brief visible risk",'
-            '"visual_evidence":["1-3 short items"],"needs_more_info":false,"additional_info_prompt":null}'
+            '"visual_evidence":["1-3 short items"],"needs_more_info":false,"additional_info_prompt":null,'
+            '"is_screen_recapture":false,"screen_recapture_cues":[],"ai_generated_score":0.0,'
+            '"ai_artifacts":[]}'
         )
 
     taxonomy_json = json.dumps(get_taxonomy_for_prompt(), indent=2)
@@ -81,7 +83,10 @@ STRICT RULES:
 7. Never identify people, faces, license plates, or personal details.
 8. visual_evidence must contain 1 to 3 concise observations visible in the image.
 9. Provide "safety_concern" (brief visible hazard/risk) and "needs_more_info" (boolean) with optional "additional_info_prompt".
-10. Return valid JSON only matching this schema:
+10. Inspect for spoofing: set "is_screen_recapture" true for screen/monitor/TV/phone recaptures
+    (bezels, moire, pixel grid, glare, cursor, browser/gallery UI), and list 0-3 concise cues.
+11. Estimate "ai_generated_score" from 0.0 to 1.0 and list 0-3 concise synthetic/manipulation artifacts.
+12. Return valid JSON only matching this schema:
 
 {{
   "is_civic_issue": true,
@@ -93,7 +98,11 @@ STRICT RULES:
   "safety_concern": "string",
   "visual_evidence": ["string"],
   "needs_more_info": false,
-  "additional_info_prompt": null
+  "additional_info_prompt": null,
+  "is_screen_recapture": false,
+  "screen_recapture_cues": ["string"],
+  "ai_generated_score": 0.0,
+  "ai_artifacts": ["string"]
 }}
 """.strip()
 
@@ -320,6 +329,22 @@ def _validate_vision_result(result: Dict[str, Any]) -> Dict[str, Any]:
         else None
     )
 
+    screen_cues_raw = result.get("screen_recapture_cues", [])
+    if not isinstance(screen_cues_raw, list):
+        screen_cues_raw = []
+    screen_cues = [str(item).strip() for item in screen_cues_raw if str(item).strip()][:3]
+
+    ai_artifacts_raw = result.get("ai_artifacts", [])
+    if not isinstance(ai_artifacts_raw, list):
+        ai_artifacts_raw = []
+    ai_artifacts = [str(item).strip() for item in ai_artifacts_raw if str(item).strip()][:3]
+
+    try:
+        ai_generated_score = float(result.get("ai_generated_score", 0.0))
+    except (TypeError, ValueError):
+        ai_generated_score = 0.0
+    ai_generated_score = max(0.0, min(1.0, ai_generated_score))
+
     return {
         "is_civic_issue": True,
         "issue_type": issue_type,
@@ -333,4 +358,8 @@ def _validate_vision_result(result: Dict[str, Any]) -> Dict[str, Any]:
         "visual_evidence": evidence,
         "needs_more_info": needs_more_info,
         "additional_info_prompt": additional_info_prompt,
+        "is_screen_recapture": result.get("is_screen_recapture") is True,
+        "screen_recapture_cues": screen_cues,
+        "ai_generated_score": ai_generated_score,
+        "ai_artifacts": ai_artifacts,
     }

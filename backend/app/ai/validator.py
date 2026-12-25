@@ -88,6 +88,20 @@ def validate_prepared_complaint(
         if not isinstance(val, str) or not val.strip():
             errors.append(f"{field} must be a non-empty string.")
 
+    authenticity = complaint.get("authenticity")
+    if authenticity is not None:
+        if not isinstance(authenticity, dict):
+            errors.append("authenticity must be an object.")
+        else:
+            if authenticity.get("verdict") not in {"verified", "needs_review", "rejected"}:
+                errors.append("authenticity verdict is invalid.")
+            score = authenticity.get("score")
+            if not isinstance(score, int) or not 0 <= score <= 100:
+                errors.append("authenticity score must be an integer from 0 to 100.")
+            risk_flags = authenticity.get("risk_flags")
+            if not isinstance(risk_flags, list) or any(not isinstance(flag, str) for flag in risk_flags):
+                errors.append("authenticity risk_flags must be a list of strings.")
+
     if errors:
         raise ValidationError("Complaint validation failed: " + "; ".join(errors))
 

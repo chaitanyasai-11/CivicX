@@ -25,6 +25,7 @@ class ImageService {
   Future<PreparedPhotoAsset> prepareForUpload({
     required File sourceFile,
     required String captureSource,
+    required DateTime captureTimestampUtc,
   }) async {
     if (!await sourceFile.exists()) {
       throw const FileSystemException('Selected photo could not be read from device storage.');
@@ -73,7 +74,7 @@ class ImageService {
       file: finalFile,
       sizeBytes: sizeBytes,
       captureSource: captureSource,
-      capturedAtUtc: DateTime.now().toUtc(),
+      capturedAtUtc: captureTimestampUtc.toUtc(),
     );
   }
 }

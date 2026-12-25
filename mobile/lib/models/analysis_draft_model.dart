@@ -108,6 +108,7 @@ class AnalysisDraftModel {
   final List<AuthorityCandidateModel> eligibleAuthorities;
   final AmbiguityInfoModel? ambiguityInfo;
   final DuplicateWarningModel? duplicateWarning;
+  final AuthenticityResultModel? authenticity;
   final DemoModeInfoModel? demoModeInfo;
   final LocationModel location;
   final String subject;
@@ -140,6 +141,7 @@ class AnalysisDraftModel {
     this.eligibleAuthorities = const [],
     this.ambiguityInfo,
     this.duplicateWarning,
+    this.authenticity,
     this.demoModeInfo,
     required this.location,
     required this.subject,
@@ -184,6 +186,9 @@ class AnalysisDraftModel {
           : null,
       duplicateWarning: json['duplicate_warning'] is Map<String, dynamic>
           ? DuplicateWarningModel.fromJson(json['duplicate_warning'] as Map<String, dynamic>)
+          : null,
+      authenticity: json['authenticity'] is Map<String, dynamic>
+          ? AuthenticityResultModel.fromJson(json['authenticity'] as Map<String, dynamic>)
           : null,
       demoModeInfo: json['demo_mode_info'] is Map<String, dynamic>
           ? DemoModeInfoModel.fromJson(json['demo_mode_info'] as Map<String, dynamic>)

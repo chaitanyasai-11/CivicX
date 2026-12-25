@@ -32,6 +32,11 @@ class ValidatedImage:
     exif_latitude: Optional[float] = None
     exif_longitude: Optional[float] = None
     compressed: bool = False
+    exif_software: Optional[str] = None
+    exif_datetime: Optional[str] = None
+    exif_camera_make: Optional[str] = None
+    exif_camera_model: Optional[str] = None
+    has_c2pa_hint: bool = False
 
 
 def _rational_to_float(val: object) -> Optional[float]:
@@ -82,6 +87,64 @@ def extract_exif_gps(image_bytes: bytes) -> tuple[Optional[float], Optional[floa
             return _extract_exif_gps_from_exif(img.getexif())
     except Exception:
         return None, None
+
+
+_SOFTWARE_SIGNATURES = (
+    "midjourney",
+    "dall-e",
+    "stable diffusion",
+    "comfyui",
+    "firefly",
+    "photoshop",
+    "lightroom",
+    "gimp",
+    "canva",
+    "bing image",
+    "imagen",
+)
+
+
+def _clean_text(value: object) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    return cleaned or None
+
+
+def _extract_forensic_metadata(img: Image.Image, image_bytes: bytes) -> tuple[
+    Optional[str],
+    Optional[str],
+    Optional[str],
+    Optional[str],
+    bool,
+]:
+    exif = img.getexif()
+    software = _clean_text(exif.get(305))
+    datetime_original = _clean_text(exif.get(36867))
+    camera_make = _clean_text(exif.get(271))
+    camera_model = _clean_text(exif.get(272))
+
+    text_candidates: list[str] = []
+    for value in img.info.values():
+        if isinstance(value, (str, bytes)):
+            text_candidates.append(value.decode("utf-8", errors="ignore") if isinstance(value, bytes) else value)
+    try:
+        xmp = img.getxmp()
+        if isinstance(xmp, dict):
+            text_candidates.append(str(xmp))
+    except Exception:
+        pass
+
+    combined = " ".join(text_candidates).lower()
+    if not software:
+        for signature in _SOFTWARE_SIGNATURES:
+            if signature in combined:
+                software = signature
+                break
+
+    lowered_bytes = image_bytes.lower()
+    has_c2pa_hint = b"c2pa" in lowered_bytes or b"jumb" in lowered_bytes
+    return software, datetime_original, camera_make, camera_model, has_c2pa_hint
 
 
 def _dhash_from_pil(img: Image.Image) -> str:
@@ -201,6 +264,9 @@ def validate_image_bytes(
             exif_data = img.getexif()
             has_exif = bool(exif_data) or bool(img.info.get("exif"))
             exif_lat, exif_lon = _extract_exif_gps_from_exif(exif_data)
+            exif_software, exif_datetime, exif_camera_make, exif_camera_model, has_c2pa_hint = (
+                _extract_forensic_metadata(img, image_bytes)
+            )
             needs_resize = max(width, height) > max_dimension_for_ai
 
             if not has_exif and not needs_resize:
@@ -256,4 +322,9 @@ def validate_image_bytes(
         exif_latitude=exif_lat,
         exif_longitude=exif_lon,
         compressed=compressed,
+        exif_software=exif_software,
+        exif_datetime=exif_datetime,
+        exif_camera_make=exif_camera_make,
+        exif_camera_model=exif_camera_model,
+        has_c2pa_hint=has_c2pa_hint,
     )

@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/gmail_provider.dart';
 import '../../providers/report_flow_provider.dart';
+import '../../widgets/authenticity_badge.dart';
 import '../../widgets/demo_mode_banner.dart';
 import '../../widgets/error_banner.dart';
 
@@ -105,6 +106,7 @@ class _ComplaintReviewScreenState extends ConsumerState<ComplaintReviewScreen> {
     final needsGmailForDemo = isDemo && ((demo?.actualDemoRecipient ?? '').isNotEmpty || (demo?.demoEmailConfigured ?? false));
     final gmailReady = gmail.status.connected && !gmail.status.isSameAsDemoAuthority;
     final blockedByGmail = needsGmailForDemo && !gmailReady;
+    final authenticityRejected = draft.authenticity?.verdict == 'rejected';
 
     return Scaffold(
       appBar: AppBar(
@@ -176,6 +178,11 @@ class _ComplaintReviewScreenState extends ConsumerState<ComplaintReviewScreen> {
                   style: const TextStyle(fontSize: 12.5, color: AppTheme.inkPrimary),
                 ),
               ),
+              const SizedBox(height: 12),
+            ],
+
+            if (draft.authenticity != null) ...[
+              AuthenticityBadge(authenticity: draft.authenticity!),
               const SizedBox(height: 12),
             ],
 
@@ -393,8 +400,19 @@ class _ComplaintReviewScreenState extends ConsumerState<ComplaintReviewScreen> {
               const SizedBox(height: 12),
             ],
 
+            if (authenticityRejected)
+              TextButton(
+                onPressed: () => context.go('/camera-report'),
+                child: const Text('Retake Live Photo'),
+              ),
+
             ElevatedButton.icon(
-              onPressed: (flow.submitting || flow.updatingDraft || blockedByGmail) ? null : _submit,
+              onPressed: (flow.submitting ||
+                      flow.updatingDraft ||
+                      blockedByGmail ||
+                      authenticityRejected)
+                  ? null
+                  : _submit,
               style: ElevatedButton.styleFrom(backgroundColor: AppTheme.secondaryGreen),
               icon: flow.submitting
                   ? const SizedBox(

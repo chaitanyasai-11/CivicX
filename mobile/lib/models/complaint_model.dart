@@ -86,6 +86,41 @@ class ResolutionFeedbackModel {
       updatedAt: json['updated_at'] as String?,
     );
   }
+
+  class AuthenticityResultModel {
+    final String aiGeneratedRisk;
+    final String screenRecaptureRisk;
+    final double? locationMismatchKm;
+    final double? photoAgeHours;
+    final int score;
+    final String verdict;
+    final List<String> riskFlags;
+
+    const AuthenticityResultModel({
+      this.aiGeneratedRisk = 'low',
+      this.screenRecaptureRisk = 'low',
+      this.locationMismatchKm,
+      this.photoAgeHours,
+      this.score = 100,
+      this.verdict = 'verified',
+      this.riskFlags = const [],
+    });
+
+    factory AuthenticityResultModel.fromJson(Map<String, dynamic> json) {
+      return AuthenticityResultModel(
+        aiGeneratedRisk: (json['ai_generated_risk'] ?? 'low').toString(),
+        screenRecaptureRisk: (json['screen_recapture_risk'] ?? 'low').toString(),
+        locationMismatchKm: (json['location_mismatch_km'] as num?)?.toDouble(),
+        photoAgeHours: (json['photo_age_hours'] as num?)?.toDouble(),
+        score: (json['score'] as num?)?.toInt() ?? 100,
+        verdict: (json['verdict'] ?? 'verified').toString(),
+        riskFlags: (json['risk_flags'] as List<dynamic>?)
+                ?.map((flag) => flag.toString())
+                .toList() ??
+            const [],
+      );
+    }
+  }
 }
 
 class ComplaintModel {
@@ -133,6 +168,7 @@ class ComplaintModel {
   final String? osmUrl;
   final String? googleMapsUrl;
   final ResolutionFeedbackModel? resolutionFeedback;
+  final AuthenticityResultModel? authenticity;
   final String createdAt;
   final String updatedAt;
 
@@ -181,6 +217,7 @@ class ComplaintModel {
     this.osmUrl,
     this.googleMapsUrl,
     this.resolutionFeedback,
+    this.authenticity,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -234,6 +271,9 @@ class ComplaintModel {
       googleMapsUrl: loc['google_maps_url'] as String?,
       resolutionFeedback: json['resolution_feedback'] is Map<String, dynamic>
           ? ResolutionFeedbackModel.fromJson(json['resolution_feedback'] as Map<String, dynamic>)
+          : null,
+      authenticity: json['authenticity'] is Map<String, dynamic>
+          ? AuthenticityResultModel.fromJson(json['authenticity'] as Map<String, dynamic>)
           : null,
       createdAt: (json['created_at'] ?? '').toString(),
       updatedAt: (json['updated_at'] ?? json['created_at'] ?? '').toString(),

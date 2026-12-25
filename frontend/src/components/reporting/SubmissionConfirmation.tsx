@@ -52,6 +52,7 @@ export const SubmissionConfirmation: React.FC<SubmissionConfirmationProps> = ({
     isDemo && (demoInfo?.actual_demo_recipient || demoInfo?.demo_email_configured),
   );
   const blockedByGmail = Boolean(gmailStatus && requiresGmail && (!gmailConnected || sameAsDemo));
+  const authenticityRejected = draft.authenticity?.verdict === "rejected";
 
   return (
     <section
@@ -188,6 +189,12 @@ export const SubmissionConfirmation: React.FC<SubmissionConfirmationProps> = ({
         </div>
       ) : null}
 
+      {authenticityRejected ? (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-900">
+          This photo was flagged as possible spoofed evidence. Submit is disabled; capture a fresh live photo at the actual site.
+        </div>
+      ) : null}
+
       <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
         <Button
           type="button"
@@ -198,14 +205,14 @@ export const SubmissionConfirmation: React.FC<SubmissionConfirmationProps> = ({
           onClick={onDiscard}
         >
           <XCircle className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
-          No — Retake / Discard
+          {authenticityRejected ? "Retake Live Photo" : "No — Retake / Discard"}
         </Button>
 
         <Button
           type="button"
           variant="emerald"
           size="lg"
-          disabled={submitting || discarding || blockedByGmail}
+          disabled={submitting || discarding || blockedByGmail || authenticityRejected}
           loading={submitting}
           onClick={onConfirmSubmit}
         >

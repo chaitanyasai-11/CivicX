@@ -3,6 +3,7 @@ import { AlertTriangle, BookOpen, ChevronDown, ChevronUp, Edit3, ExternalLink, M
 import type { CanonicalIssueSummary, PreparedComplaintDraft, UpdateDraftPayload } from "../../types/api";
 import { SeverityBadge } from "../StatusBadge";
 import { Button } from "../shared/Button";
+import { AuthenticityBadge } from "./AuthenticityBadge";
 
 interface ComplaintEditorProps {
   draft: PreparedComplaintDraft;
@@ -69,6 +70,8 @@ export const ComplaintEditor: React.FC<ComplaintEditorProps> = ({
           </div>
         </div>
       ) : null}
+
+      <AuthenticityBadge authenticity={draft.authenticity} />
 
       {/* AI Detection Summary + Photo */}
       <section

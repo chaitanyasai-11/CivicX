@@ -5,7 +5,7 @@ import { Button } from "../shared/Button";
 
 interface CameraCaptureProps {
   initialMode?: "camera" | "upload";
-  onFileSelected: (file: File) => void;
+  onFileSelected: (file: File, captureSource: "camera" | "gallery") => void;
   onCameraOpenChange?: (isOpen: boolean) => void;
 }
 
@@ -55,7 +55,10 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
     };
   }, []);
 
-  const validateAndEmitFile = (file: File | undefined | null) => {
+  const validateAndEmitFile = (
+    file: File | undefined | null,
+    captureSource: "camera" | "gallery",
+  ) => {
     setFileError(null);
     if (!file) return;
     const allowedMime = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -79,7 +82,7 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
       return;
     }
     stopWebcam();
-    onFileSelected(file);
+    onFileSelected(file, captureSource);
   };
 
   const handleOpenWebcam = async () => {
@@ -129,7 +132,7 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
         const capturedFile = new File([blob], `civicx-capture-${Date.now()}.jpg`, {
           type: "image/jpeg",
         });
-        validateAndEmitFile(capturedFile);
+        validateAndEmitFile(capturedFile, "camera");
       },
       "image/jpeg",
       0.92,
@@ -160,7 +163,12 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        onChange={(e) => validateAndEmitFile(e.target.files?.[0])}
+        onChange={(e) =>
+          validateAndEmitFile(
+            e.target.files?.[0],
+            fileInputRef.current?.hasAttribute("capture") ? "camera" : "gallery",
+          )
+        }
         className="sr-only"
         aria-label="Issue photo input"
       />
@@ -197,7 +205,7 @@ export const CameraCapture: React.FC<CameraCaptureProps> = ({
           onDrop={(e) => {
             e.preventDefault();
             setDragActive(false);
-            validateAndEmitFile(e.dataTransfer.files?.[0]);
+            validateAndEmitFile(e.dataTransfer.files?.[0], "gallery");
           }}
           className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-colors ${
             dragActive

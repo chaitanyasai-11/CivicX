@@ -28,6 +28,7 @@ from app.core.exceptions import (
     NotFoundError,
     redact_secrets,
 )
+from app.core.image_utils import phash_hamming_distance
 from app.database.indexes import CORE_COLLECTION_NAMES, ensure_all_indexes
 from app.database.migrations import run_all_migrations
 
@@ -989,6 +990,76 @@ class MongoRepository:
             "latest_reported_at": latest.isoformat() if hasattr(latest, "isoformat") else None,
             "sample_status": matches[0].get("status") if matches else None,
         }
+
+    def find_evidence_reuse_matches(
+        self,
+        *,
+        sha256: str,
+        phash: Optional[str] = None,
+        days: int = 30,
+        limit: int = 500,
+    ) -> List[Dict[str, Any]]:
+        """Return same SHA-256 or close perceptual-hash evidence candidates."""
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        projection = {
+            "image_hash": 1,
+            "image_phash": 1,
+            "latitude": 1,
+            "longitude": 1,
+            "created_at": 1,
+        }
+        candidates: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        try:
+            exact = self.db["complaints"].find(
+                {
+                    "created_at": {"$gte": cutoff},
+                    "$or": [
+                        {"image_hash": sha256},
+                        {"image_phash": phash} if phash else {"image_hash": sha256},
+                    ],
+                },
+                projection,
+            ).limit(limit)
+            candidates.extend(exact)
+
+            if phash:
+                close = self.db["complaints"].find(
+                    {
+                        "created_at": {"$gte": cutoff},
+                        "image_phash": {"$exists": True, "$ne": ""},
+                    },
+                    projection,
+                ).limit(limit)
+                candidates.extend(close)
+        except PyMongoError as exc:
+            logger.debug("Evidence reuse query failed (%s)", type(exc).__name__)
+            return []
+
+        matches: List[Dict[str, Any]] = []
+        for doc in candidates:
+            cid = str(doc.get("_id") or "")
+            if cid in seen:
+                continue
+            seen.add(cid)
+            candidate_phash = str(doc.get("image_phash") or "")
+            same_sha = str(doc.get("image_hash") or "") == sha256
+            close_phash = bool(
+                phash
+                and candidate_phash
+                and phash_hamming_distance(phash, candidate_phash) is not None
+                and phash_hamming_distance(phash, candidate_phash) <= 5
+            )
+            if same_sha or close_phash:
+                matches.append(
+                    {
+                        "sha256": doc.get("image_hash"),
+                        "phash": candidate_phash,
+                        "latitude": doc.get("latitude"),
+                        "longitude": doc.get("longitude"),
+                    }
+                )
+        return matches
 
     # ------------------------------------------------------------------
     # Submissions, Append-Only Status History & Audit Logs

@@ -16,6 +16,7 @@ import {
 import { useParams } from "react-router-dom";
 import { ApiError, apiClient } from "../api/client";
 import { ComplaintTimeline } from "../components/complaints";
+import { AuthenticityBadge } from "../components/reporting/AuthenticityBadge";
 import { Button, ErrorState, SkeletonBlock } from "../components/shared";
 import { IntegrationMethodBadge, SeverityBadge, StatusBadge } from "../components/StatusBadge";
 import { formatReadableDateTime, getSubmissionMethodPlainLabel } from "../config/designTokens";
@@ -383,6 +384,8 @@ export const ComplaintDetailPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <AuthenticityBadge authenticity={complaint.authenticity} />
 
       {/* Evidence Photo & Location */}
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-5">
